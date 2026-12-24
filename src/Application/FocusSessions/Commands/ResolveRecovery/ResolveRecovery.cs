@@ -25,7 +25,7 @@ public sealed class ResolveRecoveryCommandHandler(IApplicationDbContext context,
 {
     public async Task<FocusSessionDto> Handle(ResolveRecoveryCommand request, CancellationToken cancellationToken)
     {
-        var session = await context.FocusSessions.Include(x => x.DistractionEvents)
+        var session = await context.FocusSessions.Include(x => x.DistractionEvents).Include(x => x.TaskItem)
             .SingleOrDefaultAsync(x => x.Id == request.FocusSessionId && x.UserId == user.Id, cancellationToken);
         Guard.Against.NotFound(request.FocusSessionId, session);
         var recovery = session.DistractionEvents.SingleOrDefault(x => x.Id == request.DistractionId && x.InterventionType != null);
@@ -50,7 +50,7 @@ public sealed class ResolveRecoveryCommandHandler(IApplicationDbContext context,
                 throw new ConflictException();
         }
         recovery.Resolve(request.Resolution, clock.GetUtcNow(), request.Thought);
-        if (request.Resolution == RecoveryResolution.EndSession) session.EndEarly(clock.GetUtcNow());
+        if (request.Resolution == RecoveryResolution.EndSession) session.LeaveForLater(clock.GetUtcNow());
         else if (request.Resolution == RecoveryResolution.ReturnToFocus)
             session.ApplyRecoveryAction(recovery.ProposedAction!);
         else session.TouchRecovery();

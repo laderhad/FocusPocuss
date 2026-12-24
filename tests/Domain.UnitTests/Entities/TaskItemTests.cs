@@ -17,8 +17,8 @@ public class TaskItemTests
     {
         var task = CreateTask();
 
-        task.PlanNextStep("Reproduce the bug once.");
-        task.PlanNextStep("  Write a failing test.  ");
+        task.PlanNextStep("Reproduce the bug once.", null, null, DateTimeOffset.UtcNow);
+        task.PlanNextStep("  Write a failing test.  ", null, null, DateTimeOffset.UtcNow);
 
         task.NextAction.ShouldBe("Write a failing test.");
         task.OriginalInput.ShouldBe("Fix the login bug");
@@ -28,7 +28,7 @@ public class TaskItemTests
     [TestCase("   ")]
     public void ShouldRejectAnEmptyNextStep(string action)
     {
-        Should.Throw<ArgumentException>(() => CreateTask().PlanNextStep(action));
+        Should.Throw<ArgumentException>(() => CreateTask().PlanNextStep(action, null, null, DateTimeOffset.UtcNow));
     }
 
     [Test]
@@ -36,7 +36,7 @@ public class TaskItemTests
     {
         var action = new string('a', TaskItem.MaximumNextActionLength + 1);
 
-        Should.Throw<ArgumentOutOfRangeException>(() => CreateTask().PlanNextStep(action));
+        Should.Throw<ArgumentOutOfRangeException>(() => CreateTask().PlanNextStep(action, null, null, DateTimeOffset.UtcNow));
     }
 
     private static TaskItem CreateTask() => new("user-id", "Fix the login bug");

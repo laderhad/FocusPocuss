@@ -1,6 +1,7 @@
 using FocusPocuss.Application.Tasks;
 using FocusPocuss.Application.Tasks.Commands.CreateTask;
 using FocusPocuss.Application.Tasks.Commands.CreateTaskStartPlan;
+using FocusPocuss.Application.Tasks.Commands.PlanNextStep;
 using FocusPocuss.Application.Tasks.Queries.GetTaskDetails;
 using FocusPocuss.Application.Tasks.Queries.GetTasks;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -19,6 +20,7 @@ public class Tasks : IEndpointGroup
         groupBuilder.MapGet(GetTaskDetails, "{id:int}");
         groupBuilder.MapPost(CreateTask);
         groupBuilder.MapPut(CreateTaskStartPlan, "{id:int}/start-plan");
+        groupBuilder.MapPut(PlanNextStep, "{id:int}/next-step");
     }
 
     [EndpointSummary("Get captured tasks")]
@@ -70,6 +72,23 @@ public class Tasks : IEndpointGroup
 
         return TypedResults.Ok(plan);
     }
+
+    [EndpointSummary("Save a task's next step")]
+    [EndpointDescription("Saves the user's own next step with an optional note and HTTPS work link. The link is never fetched.")]
+    public static async Task<Ok<TaskDetailsDto>> PlanNextStep(
+        ISender sender,
+        int id,
+        PlanNextStepRequest request,
+        CancellationToken cancellationToken)
+    {
+        var task = await sender.Send(
+            new PlanNextStepCommand(id, request.Action, request.ResumeNote, request.WorkUrl, request.Revision),
+            cancellationToken);
+
+        return TypedResults.Ok(task);
+    }
 }
 
 public sealed record CreateTaskStartPlanRequest(string Language);
+
+public sealed record PlanNextStepRequest(string Action, string? ResumeNote, string? WorkUrl, int Revision);

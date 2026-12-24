@@ -23,25 +23,15 @@ public class GetTaskDetailsQueryHandler : IRequestHandler<GetTaskDetailsQuery, T
     {
         var task = await _context.TaskItems
             .AsNoTracking()
-            .Where(item => item.Id == request.TaskId && item.UserId == _user.Id)
-            .Select(item => new TaskDetailsDto
-            {
-                Id = item.Id,
-                OriginalInput = item.OriginalInput,
-                CreatedAt = item.Created,
-                StartPlan = item.StartPlan == null
-                    ? null
-                    : new TaskStartPlanDto
-                    {
-                        Id = item.StartPlan.Id,
-                        Message = item.StartPlan.Message,
-                        NextAction = item.StartPlan.NextAction,
-                        SuggestedDurationMinutes = item.StartPlan.SuggestedDurationMinutes,
-                        CreatedAt = item.StartPlan.Created
-                    }
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+            .Include(item => item.StartPlan)
+            .SingleOrDefaultAsync(
+                item => item.Id == request.TaskId && item.UserId == _user.Id,
+                cancellationToken);
 
-        return Guard.Against.NotFound(request.TaskId, task);
+        Guard.Against.NotFound(request.TaskId, task);
+
+        var latestSession = await _context.FocusSessions.GetLatestForTaskAsync(task.Id, cancellationToken);
+
+        return TaskDetailsDto.FromEntity(task, latestSession);
     }
 }

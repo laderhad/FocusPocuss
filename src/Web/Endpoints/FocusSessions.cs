@@ -31,14 +31,14 @@ public class FocusSessions : IEndpointGroup
     }
 
     [EndpointSummary("Start or resume a focus session")]
-    [EndpointDescription("Creates a focus session from an owned task start plan, or returns the user's existing incomplete session.")]
+    [EndpointDescription("Creates a focus session from the owned task's current step, or returns the user's existing incomplete session.")]
     public static async Task<Ok<FocusSessionDto>> StartFocusSession(
         ISender sender,
         StartFocusSessionRequest request,
         CancellationToken cancellationToken)
     {
         var session = await sender.Send(
-            new StartFocusSessionCommand(request.TaskId, request.TaskStartPlanId),
+            new StartFocusSessionCommand(request.TaskId, request.TaskStartPlanId, request.TaskRevision),
             cancellationToken);
 
         return TypedResults.Ok(session);
@@ -124,7 +124,7 @@ public class FocusSessions : IEndpointGroup
     }
 }
 
-public sealed record StartFocusSessionRequest(int TaskId, int TaskStartPlanId);
+public sealed record StartFocusSessionRequest(int TaskId, int TaskStartPlanId, int? TaskRevision = null);
 
 public sealed record ReportDistractionRequest(DistractionReason Reason, string Language = "en");
 
