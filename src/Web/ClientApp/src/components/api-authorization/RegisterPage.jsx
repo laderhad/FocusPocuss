@@ -30,7 +30,8 @@ export function RegisterPage() {
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [error, setError] = useState('');
-  const { register } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const { register, login } = useAuth();
   const navigate = useNavigate();
 
   const emailValid = validateEmail(email);
@@ -45,15 +46,25 @@ export function RegisterPage() {
     setEmailTouched(true);
     setPasswordTouched(true);
     if (!emailValid || !passwordValid) return;
+    setSubmitting(true);
     try {
       await register(email, password);
-      navigate('/login');
     } catch (registrationError) {
       setError(t(
         isDuplicateEmailError(registrationError)
           ? 'auth.register.emailInUse'
           : 'auth.register.failed',
       ));
+      setSubmitting(false);
+      return;
+    }
+
+    try {
+      await login(email, password);
+      navigate('/tasks', { replace: true });
+    } catch {
+      // The account exists by now, so registering again would fail. Let them log in instead.
+      navigate('/login', { replace: true });
     }
   };
 
@@ -87,7 +98,7 @@ export function RegisterPage() {
             ? t('auth.register.passwordRequirements', { count: MIN_PASSWORD_LENGTH })
             : ''}
         </small>
-        <button type="submit">{t('auth.register.submit')}</button>
+        <button type="submit" disabled={submitting}>{t('auth.register.submit')}</button>
         <p className="auth-alternative">
           {t('auth.register.hasAccount')} <Link to="/login">{t('auth.register.loginLink')}</Link>
         </p>

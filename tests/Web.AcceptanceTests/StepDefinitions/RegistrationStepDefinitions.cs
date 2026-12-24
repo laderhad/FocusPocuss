@@ -25,7 +25,11 @@ public sealed class RegistrationStepDefinitions(RegistrationPage registrationPag
 
     [Given("a logged out user visits the registration page")]
     public Task GivenALoggedOutUserVisitsTheRegistrationPage()
-        => registrationPage.GotoAsync();
+        => registrationPage.GotoLoggedOutAsync();
+
+    [Given("logging in is temporarily unavailable")]
+    public Task GivenLoggingInIsTemporarilyUnavailable()
+        => registrationPage.FailLoginRequestsAsync();
 
     [When("the user submits registration with a weak password")]
     public Task WhenTheUserSubmitsRegistrationWithAWeakPassword()
@@ -43,6 +47,10 @@ public sealed class RegistrationStepDefinitions(RegistrationPage registrationPag
             $"registration-{Guid.NewGuid():N}@example.com",
             "Testing1234!");
 
+    [Then("the tasks page is shown to the logged in user")]
+    public Task ThenTheTasksPageIsShownToTheLoggedInUser()
+        => registrationPage.AssertLoggedInOnTasksPageAsync();
+
     [Then("the login page is shown")]
     public Task ThenTheLoginPageIsShown()
         => registrationPage.AssertLoginPageAsync();
@@ -53,8 +61,8 @@ public sealed class RegistrationStepDefinitions(RegistrationPage registrationPag
         var email = $"existing-registration-{Guid.NewGuid():N}@example.com";
 
         await registrationPage.RegisterAsync(email, "Testing1234!");
-        await registrationPage.AssertLoginPageAsync();
-        await registrationPage.GotoAsync();
+        await registrationPage.AssertLoggedInOnTasksPageAsync();
+        await registrationPage.GotoLoggedOutAsync();
         await registrationPage.RegisterAsync(email, "Testing1234!");
     }
 

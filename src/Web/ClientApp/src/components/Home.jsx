@@ -19,7 +19,7 @@ export function Home() {
           <h1 id="home-title">{t('home.title')}</h1>
           <p>{t('home.description')}</p>
           <div className="home-actions">
-            <Link to="/tasks" role="button">
+            <Link to="/register" role="button">
               {t('home.action')}
               <ArrowRight size={18} aria-hidden="true" />
             </Link>

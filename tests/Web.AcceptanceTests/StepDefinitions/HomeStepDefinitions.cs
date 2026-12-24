@@ -25,6 +25,12 @@ public sealed class HomeStepDefinitions(HomePage homePage)
     [Then("the heading {string} is visible")]
     public Task ThenTheHeadingIsVisible(string text) => homePage.AssertHeading(text);
 
+    [When("the user follows the primary action")]
+    public Task WhenTheUserFollowsThePrimaryAction() => homePage.FollowPrimaryAction();
+
+    [Then("the registration page is shown with a link to log in")]
+    public Task ThenTheRegistrationPageIsShown() => homePage.AssertRegistrationPage();
+
     [When("the home language is changed to {string}")]
     public Task WhenTheHomeLanguageIsChanged(string language) => homePage.ChangeLanguage(language);
 

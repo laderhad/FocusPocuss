@@ -5,6 +5,11 @@ Scenario: Product promise is displayed
     Given a user visits the home page
     Then the heading "For the moments when starting feels hard." is visible
 
+Scenario: Primary action opens registration
+    Given a user visits the home page
+    When the user follows the primary action
+    Then the registration page is shown with a link to log in
+
 Scenario: Home copy follows the selected language
     Given a user visits the home page
     When the home language is changed to "tr"
