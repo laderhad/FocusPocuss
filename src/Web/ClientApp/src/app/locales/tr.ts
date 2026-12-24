@@ -45,6 +45,7 @@ export const tr = {
   },
   tasks: {
     title: 'Nerede takıldın?',
+    captureAnother: 'Başka bir şey mi var?',
     subtitle: 'Sadece başlayabileceğin kadarını yaz.',
     capture: {
       label: 'Ne yapman gerekiyor?',
@@ -60,9 +61,7 @@ export const tr = {
     },
     history: {
       title: 'Son görevler',
-      continuation: 'Devam edebileceğin bir şey var',
-      continue: 'Devam et',
-      remaining: 'Diğer görevlerin ({{count}})',
+      finished: 'Biten görevler ({{count}})',
       loading: 'Görevler yükleniyor...',
       loadError: 'Görevler yüklenemedi.',
       retry: 'Tekrar dene',
@@ -77,6 +76,16 @@ export const tr = {
       loadError: 'Görev yüklenemedi.',
       notFound: 'Görev bulunamadı.',
       retry: 'Tekrar dene',
+    },
+    continuation: {
+      title: 'Kaldığın yerden devam et',
+      loading: 'Kaldığın yer açılıyor...',
+      loadError: 'Kaldığın yer yüklenemedi.',
+      active: 'Açık oturumun var',
+      timeUp: 'Süre doldu, oturum hâlâ açık',
+      nextStep: 'Sıradaki adım',
+      resume: 'Oturuma dön',
+      start: 'Başla ({{count}} dk)',
     },
     nextStep: {
       question: 'Sırada ne var?',

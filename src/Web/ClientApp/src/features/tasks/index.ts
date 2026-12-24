@@ -1,3 +1,4 @@
+export { ContinuationCard } from './components/ContinuationCard';
 export { NextStepPanel } from './components/NextStepPanel';
 export { ResumeContext } from './components/ResumeContext';
 export { TaskCaptureForm } from './components/TaskCaptureForm';

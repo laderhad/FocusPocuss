@@ -47,6 +47,7 @@ The product is designed around low cognitive load: one dominant action, concise 
 | Task start planning | AI-generated next action and duration, stored as a reusable start plan |
 | Focus sessions | Start or resume an incomplete session, follow the current action, and explicitly complete the session |
 | Distraction recovery | Report a reason and receive a corresponding recovery intervention |
+| Continuing work | Open session or last saved step offered first, with an optional note and HTTPS link; steps can be left for later and tasks finished |
 | Reflection and history | Record a short reflection after completion and view previous sessions |
 | Localization | Turkish and English interface text and task-planning language |
 | API documentation | Generated OpenAPI document and Scalar API reference |

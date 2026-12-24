@@ -45,6 +45,7 @@ export const en = {
   },
   tasks: {
     title: 'Where are you stuck?',
+    captureAnother: 'Something else on your mind?',
     subtitle: 'Write just enough to get started.',
     capture: {
       label: 'What do you need to do?',
@@ -60,10 +61,7 @@ export const en = {
     },
     history: {
       title: 'Recent tasks',
-      continuation: 'Something you can return to',
-      continue: 'Continue',
-      remaining_one: 'Your other task ({{count}})',
-      remaining_other: 'Your other tasks ({{count}})',
+      finished: 'Finished tasks ({{count}})',
       loading: 'Loading tasks...',
       loadError: 'Tasks could not be loaded.',
       retry: 'Try again',
@@ -78,6 +76,16 @@ export const en = {
       loadError: 'The task could not be loaded.',
       notFound: 'The task could not be found.',
       retry: 'Try again',
+    },
+    continuation: {
+      title: 'Continue where you left off',
+      loading: 'Opening where you left off...',
+      loadError: 'Where you left off could not be loaded.',
+      active: 'You have an open session',
+      timeUp: 'Time is up, the session is still open',
+      nextStep: 'Next step',
+      resume: 'Return to session',
+      start: 'Start ({{count}} min)',
     },
     nextStep: {
       question: 'What comes next?',
