@@ -19,6 +19,8 @@ public sealed class TaskDetailsDto
 
     public string? WorkUrl { get; init; }
 
+    public DateTimeOffset? CompletedAtUtc { get; init; }
+
     public int? ActiveSessionId { get; init; }
 
     public int? LatestSessionId { get; init; }
@@ -48,6 +50,7 @@ public sealed class TaskDetailsDto
             NextStep = TaskSteps.GetStartable(task, latestSession),
             ResumeNote = task.ResumeNote,
             WorkUrl = task.WorkUrl,
+            CompletedAtUtc = task.CompletedAtUtc,
             ActiveSessionId = latestSession is { IsActive: true } ? latestSession.Id : null,
             LatestSessionId = latestSession?.Id,
             Revision = task.Revision

@@ -10,7 +10,7 @@ internal static class TaskSteps
 {
     public static TaskStepDto? GetStartable(TaskItem task, FocusSession? latestSession)
     {
-        if (task.StartPlan is null || latestSession is { IsActive: true })
+        if (task.StartPlan is null || task.CompletedAtUtc is not null || latestSession is { IsActive: true })
         {
             return null;
         }

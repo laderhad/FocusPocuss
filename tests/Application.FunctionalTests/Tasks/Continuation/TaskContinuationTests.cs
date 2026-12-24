@@ -9,6 +9,7 @@ using FocusPocuss.Application.FocusSessions.Queries.GetFocusSession;
 using FocusPocuss.Application.FocusSessions.Queries.GetFocusSessionHistory;
 using FocusPocuss.Application.Behavior.Interventions;
 using FocusPocuss.Application.Tasks;
+using FocusPocuss.Application.Tasks.Commands.CompleteTask;
 using FocusPocuss.Application.Tasks.Commands.CreateTask;
 using FocusPocuss.Application.Tasks.Commands.CreateTaskStartPlan;
 using FocusPocuss.Application.Tasks.Commands.PlanNextStep;
@@ -52,6 +53,7 @@ public class TaskContinuationTests : TestBase
         left.CompletedAtUtc.ShouldBeNull();
         var task = await GetTaskAsync(session.TaskId);
         task.NextStep!.Action.ShouldBe("Name the test.");
+        task.CompletedAtUtc.ShouldBeNull();
         task.Revision.ShouldBe(2);
 
         var other = await StartNewTaskAsync("Something else");
@@ -66,6 +68,26 @@ public class TaskContinuationTests : TestBase
         await TestApp.SendAsync(new CompleteFocusSessionCommand(session.Id));
 
         await Should.ThrowAsync<ConflictException>(() => LeaveAsync(session));
+    }
+
+    [Test]
+    public async Task ShouldRejectAStaleTabWithoutLosingTheNewerStep()
+    {
+        await TestApp.RunAsDefaultUserAsync();
+        var session = await StartNewTaskAsync("Fix the task list");
+        await Should.ThrowAsync<ConflictException>(async () => await PlanAsync(await GetTaskAsync(session.TaskId), "During a session"));
+        await TestApp.SendAsync(new CompleteFocusSessionCommand(session.Id));
+        var stale = await GetTaskAsync(session.TaskId);
+        var current = await PlanAsync(stale, NextStep);
+
+        await Should.ThrowAsync<ConflictException>(() => PlanAsync(stale, "Old tab"));
+        await Should.ThrowAsync<ConflictException>(() => TestApp.SendAsync(new CompleteTaskCommand(stale.Id, stale.Revision)));
+        await Should.ThrowAsync<ConflictException>(() => TestApp.SendAsync(
+            new StartFocusSessionCommand(session.TaskId, session.TaskStartPlanId, stale.Revision)));
+
+        var task = await GetTaskAsync(session.TaskId);
+        task.NextStep!.Action.ShouldBe(NextStep);
+        task.Revision.ShouldBe(current.Revision);
     }
 
     [Test]

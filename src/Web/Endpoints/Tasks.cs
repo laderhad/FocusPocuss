@@ -1,4 +1,5 @@
 using FocusPocuss.Application.Tasks;
+using FocusPocuss.Application.Tasks.Commands.CompleteTask;
 using FocusPocuss.Application.Tasks.Commands.CreateTask;
 using FocusPocuss.Application.Tasks.Commands.CreateTaskStartPlan;
 using FocusPocuss.Application.Tasks.Commands.PlanNextStep;
@@ -21,6 +22,7 @@ public class Tasks : IEndpointGroup
         groupBuilder.MapPost(CreateTask);
         groupBuilder.MapPut(CreateTaskStartPlan, "{id:int}/start-plan");
         groupBuilder.MapPut(PlanNextStep, "{id:int}/next-step");
+        groupBuilder.MapPut(CompleteTask, "{id:int}/complete");
     }
 
     [EndpointSummary("Get captured tasks")]
@@ -87,8 +89,23 @@ public class Tasks : IEndpointGroup
 
         return TypedResults.Ok(task);
     }
+
+    [EndpointSummary("Complete a task")]
+    [EndpointDescription("Marks an owned task as finished, so it is no longer offered as work to continue.")]
+    public static async Task<Ok<TaskDetailsDto>> CompleteTask(
+        ISender sender,
+        int id,
+        CompleteTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        var task = await sender.Send(new CompleteTaskCommand(id, request.Revision), cancellationToken);
+
+        return TypedResults.Ok(task);
+    }
 }
 
 public sealed record CreateTaskStartPlanRequest(string Language);
 
 public sealed record PlanNextStepRequest(string Action, string? ResumeNote, string? WorkUrl, int Revision);
+
+public sealed record CompleteTaskRequest(int Revision);

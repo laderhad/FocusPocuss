@@ -7,4 +7,6 @@ public sealed class TaskDto
     public required string OriginalInput { get; init; }
 
     public DateTimeOffset CreatedAt { get; init; }
+
+    public DateTimeOffset? CompletedAtUtc { get; init; }
 }
