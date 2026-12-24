@@ -29,6 +29,7 @@ function AuthLinks() {
 
 export function NavMenu() {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
 
   return (
     <header className="app-header">
@@ -37,7 +38,7 @@ export function NavMenu() {
           <li><Link to="/" aria-label={`FocusPocuss — ${t('navigation.home')}`}><Brand /></Link></li>
         </ul>
         <ul className="nav-pages">
-          <li><NavLink to="/" end>{t('navigation.home')}</NavLink></li>
+          {!isAuthenticated && <li><NavLink to="/" end>{t('navigation.home')}</NavLink></li>}
           <li><NavLink to="/tasks">{t('navigation.tasks')}</NavLink></li>
           <li><NavLink to="/history">{t('navigation.history')}</NavLink></li>
         </ul>

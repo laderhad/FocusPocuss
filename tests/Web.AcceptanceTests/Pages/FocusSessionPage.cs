@@ -61,18 +61,7 @@ public class FocusSessionPage(IPage page) : BasePage(page)
                 && request.Url.EndsWith($"/api/focus-sessions/{SessionId}/reflection"));
 
         request.PostData.ShouldBe("{\"reflection\":\"FocusedWell\"}");
-    }
-
-    public async Task SkipReflectionAsync()
-    {
-        var requestCountBeforeSkip = await GetReflectionRequestCountAsync();
-
-        await Page.Locator(".focus-reflection-skip:has-text('Skip for now')")
-            .ClickAsync();
-        await AssertCompletedAsync();
-
-        var requestCountAfterSkip = await GetReflectionRequestCountAsync();
-        requestCountAfterSkip.ShouldBe(requestCountBeforeSkip);
+        await Assertions.Expect(Page.Locator(".focus-reflection")).ToHaveCountAsync(0);
     }
 
     public Task AssertCompletedAsync()
@@ -311,13 +300,5 @@ public class FocusSessionPage(IPage page) : BasePage(page)
         await Assertions.Expect(Page.Locator(".focus-reflection")).ToHaveCountAsync(0);
         await Page.ReloadAsync();
         await Assertions.Expect(Page.Locator("#focus-completed-title")).ToHaveTextAsync("The session ended here.");
-    }
-
-    private async Task<int> GetReflectionRequestCountAsync()
-    {
-        var requests = await Page.RequestsAsync();
-
-        return requests.Count(request => request.Method == "PUT"
-            && request.Url.EndsWith($"/api/focus-sessions/{SessionId}/reflection"));
     }
 }

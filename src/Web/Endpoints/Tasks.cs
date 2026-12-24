@@ -1,6 +1,9 @@
 using FocusPocuss.Application.Tasks;
+using FocusPocuss.Application.Tasks.Commands.CompleteTask;
 using FocusPocuss.Application.Tasks.Commands.CreateTask;
 using FocusPocuss.Application.Tasks.Commands.CreateTaskStartPlan;
+using FocusPocuss.Application.Tasks.Commands.PlanNextStep;
+using FocusPocuss.Application.Tasks.Queries.GetTaskContinuation;
 using FocusPocuss.Application.Tasks.Queries.GetTaskDetails;
 using FocusPocuss.Application.Tasks.Queries.GetTasks;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -16,9 +19,12 @@ public class Tasks : IEndpointGroup
         groupBuilder.RequireAuthorization();
 
         groupBuilder.MapGet(GetTasks);
+        groupBuilder.MapGet(GetTaskContinuation, "continuation");
         groupBuilder.MapGet(GetTaskDetails, "{id:int}");
         groupBuilder.MapPost(CreateTask);
         groupBuilder.MapPut(CreateTaskStartPlan, "{id:int}/start-plan");
+        groupBuilder.MapPut(PlanNextStep, "{id:int}/next-step");
+        groupBuilder.MapPut(CompleteTask, "{id:int}/complete");
     }
 
     [EndpointSummary("Get captured tasks")]
@@ -70,6 +76,49 @@ public class Tasks : IEndpointGroup
 
         return TypedResults.Ok(plan);
     }
+
+    [EndpointSummary("Get the work to continue")]
+    [EndpointDescription("Returns the current user's open focus session, otherwise the step most recently left for later.")]
+    public static async Task<Ok<TaskContinuationDto>> GetTaskContinuation(
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var continuation = await sender.Send(new GetTaskContinuationQuery(), cancellationToken);
+
+        return TypedResults.Ok(continuation);
+    }
+
+    [EndpointSummary("Save a task's next step")]
+    [EndpointDescription("Saves the user's own next step with an optional note and HTTPS work link. The link is never fetched.")]
+    public static async Task<Ok<TaskDetailsDto>> PlanNextStep(
+        ISender sender,
+        int id,
+        PlanNextStepRequest request,
+        CancellationToken cancellationToken)
+    {
+        var task = await sender.Send(
+            new PlanNextStepCommand(id, request.Action, request.ResumeNote, request.WorkUrl, request.Revision),
+            cancellationToken);
+
+        return TypedResults.Ok(task);
+    }
+
+    [EndpointSummary("Complete a task")]
+    [EndpointDescription("Marks an owned task as finished, so it is no longer offered as work to continue.")]
+    public static async Task<Ok<TaskDetailsDto>> CompleteTask(
+        ISender sender,
+        int id,
+        CompleteTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        var task = await sender.Send(new CompleteTaskCommand(id, request.Revision), cancellationToken);
+
+        return TypedResults.Ok(task);
+    }
 }
 
 public sealed record CreateTaskStartPlanRequest(string Language);
+
+public sealed record PlanNextStepRequest(string Action, string? ResumeNote, string? WorkUrl, int Revision);
+
+public sealed record CompleteTaskRequest(int Revision);

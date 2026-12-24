@@ -7,10 +7,11 @@ import type { TaskStartPlanDto } from '../api/tasksApi';
 
 interface TaskStartPlanPanelProps {
   taskId: number;
+  taskRevision?: number;
   existingPlan?: TaskStartPlanDto;
 }
 
-export function TaskStartPlanPanel({ taskId, existingPlan }: TaskStartPlanPanelProps) {
+export function TaskStartPlanPanel({ taskId, taskRevision, existingPlan }: TaskStartPlanPanelProps) {
   const { i18n, t } = useTranslation();
   const {
     data: generatedPlan,
@@ -45,7 +46,7 @@ export function TaskStartPlanPanel({ taskId, existingPlan }: TaskStartPlanPanelP
         <p className="task-start-plan-message">{plan.message}</p>
         <div className="task-start-plan-footer">
           {plan.id !== undefined && (
-            <StartFocusSessionButton taskId={taskId} taskStartPlanId={plan.id} />
+            <StartFocusSessionButton taskId={taskId} taskStartPlanId={plan.id} taskRevision={taskRevision} />
           )}
         </div>
       </section>

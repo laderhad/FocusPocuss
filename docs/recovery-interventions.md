@@ -46,7 +46,8 @@ without reapplying an obsolete action. Other stale resolutions are rejected.
 `RecoveryRevision` is an EF concurrency token shared by recovery changes and
 session completion; conflicting writes cannot silently overwrite one another.
 
-Early end sets `EndedEarlyAtUtc`, leaving `CompletedAtUtc` null. It frees the active
+Early end sets `EndedEarlyAtUtc`, leaving `CompletedAtUtc` null, and keeps the current
+action on the task as its next step. It frees the active
 session slot without claiming success, producing a reflection prompt, or increasing
 the weekly completion count. History distinguishes early end from an active session.
 The focus timer continues during recovery, as before; the short reset is voluntary,

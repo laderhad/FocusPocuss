@@ -1,10 +1,15 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowRight } from 'lucide-react';
+import { useAuth } from './api-authorization/AuthContext';
 import contour from '../shared/assets/launchpad-contour.svg?raw';
 
 export function Home() {
   const { t } = useTranslation();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) return null;
+  if (isAuthenticated) return <Navigate to="/tasks" replace />;
 
   return (
     <>

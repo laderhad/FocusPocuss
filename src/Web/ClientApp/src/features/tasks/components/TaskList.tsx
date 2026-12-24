@@ -1,4 +1,4 @@
-import { ArrowRight, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { TaskDto } from '../api/tasksApi';
@@ -33,41 +33,30 @@ export function TaskList({ tasks, isLoading, isError, onRetry }: TaskListProps) 
     return <p className="task-history-state">{t('tasks.history.empty')}</p>;
   }
 
-  // The API already orders tasks newest first. Feature the first without
-  // implying a session status or a next action that the task DTO doesn't carry.
-  const [featuredTask, ...remainingTasks] = tasks;
+  const openTasks = tasks.filter(task => !task.completedAtUtc);
+  const finishedTasks = tasks.filter(task => task.completedAtUtc);
 
   return (
     <div>
-      <div className="task-continuation">
-        <p className="task-continuation-title" id="task-continuation-title">
-          {featuredTask.originalInput}
-        </p>
-        {featuredTask.id !== undefined && (
-          <Link
-            to={`/tasks/${featuredTask.id}`}
-            className="task-continuation-link"
-            aria-describedby="task-continuation-title"
-          >
-            {t('tasks.history.continue')}
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-      {remainingTasks.length > 0 && (
+      {openTasks.length > 0 && <TaskLinks tasks={openTasks} />}
+      {finishedTasks.length > 0 && (
         <details className="task-history-disclosure">
-          <summary>{t('tasks.history.remaining', { count: remainingTasks.length })}</summary>
-          <ol className="task-history-list">
-            {remainingTasks.map((task) => (
-              <li key={task.id} className="task-history-item">
-                {task.id === undefined
-                  ? task.originalInput
-                  : <Link to={`/tasks/${task.id}`}>{task.originalInput}</Link>}
-              </li>
-            ))}
-          </ol>
+          <summary>{t('tasks.history.finished', { count: finishedTasks.length })}</summary>
+          <TaskLinks tasks={finishedTasks} />
         </details>
       )}
     </div>
+  );
+}
+
+function TaskLinks({ tasks }: { tasks: TaskDto[] }) {
+  return (
+    <ol className="task-history-list">
+      {tasks.map(task => (
+        <li key={task.id} className="task-history-item">
+          <Link to={`/tasks/${task.id}`}>{task.originalInput}</Link>
+        </li>
+      ))}
+    </ol>
   );
 }

@@ -1,11 +1,16 @@
+using FocusPocuss.Application.Common.Exceptions;
 using FocusPocuss.Application.Common.Interfaces;
 using FocusPocuss.Application.Common.Security;
+using FocusPocuss.Application.Tasks;
 using FocusPocuss.Domain.Entities;
 
 namespace FocusPocuss.Application.FocusSessions.Commands.StartFocusSession;
 
 [Authorize]
-public record StartFocusSessionCommand(int TaskId, int TaskStartPlanId) : IRequest<FocusSessionDto>;
+public record StartFocusSessionCommand(
+    int TaskId,
+    int TaskStartPlanId,
+    int? TaskRevision = null) : IRequest<FocusSessionDto>;
 
 public class StartFocusSessionCommandHandler : IRequestHandler<StartFocusSessionCommand, FocusSessionDto>
 {
@@ -28,15 +33,15 @@ public class StartFocusSessionCommandHandler : IRequestHandler<StartFocusSession
         CancellationToken cancellationToken)
     {
         var userId = _user.Id!;
-        var startPlan = await _context.TaskStartPlans
-            .AsNoTracking()
-            .Include(plan => plan.TaskItem)
+        var task = await _context.TaskItems
+            .Include(item => item.StartPlan)
             .SingleOrDefaultAsync(
-                plan => plan.Id == request.TaskStartPlanId
-                    && plan.TaskItemId == request.TaskId
-                    && plan.TaskItem.UserId == userId,
+                item => item.Id == request.TaskId && item.UserId == userId,
                 cancellationToken);
 
+        Guard.Against.NotFound(request.TaskId, task);
+
+        var startPlan = task.StartPlan?.Id == request.TaskStartPlanId ? task.StartPlan : null;
         Guard.Against.NotFound(request.TaskStartPlanId, startPlan);
 
         var activeSession = await GetActiveSessionAsync(userId, cancellationToken);
@@ -45,14 +50,25 @@ public class StartFocusSessionCommandHandler : IRequestHandler<StartFocusSession
             return FocusSessionDto.FromEntity(activeSession);
         }
 
+        // The user pressed start on a step that another tab has since changed.
+        if (request.TaskRevision is { } revision && revision != task.Revision)
+        {
+            throw new ConflictException();
+        }
+
+        var latestSession = await _context.FocusSessions.GetLatestForTaskAsync(task.Id, cancellationToken);
+        var step = TaskSteps.GetStartable(task, latestSession) ?? throw new ConflictException();
+
         var session = new FocusSession(
             userId,
-            startPlan.TaskItemId,
+            task.Id,
             startPlan.Id,
-            startPlan.NextAction,
-            startPlan.SuggestedDurationMinutes,
+            step.Action,
+            step.DurationMinutes,
             _timeProvider.GetUtcNow());
 
+        // Saved together with the session: if the session is not created, the step stays.
+        task.BeginStep();
         _context.FocusSessions.Add(session);
 
         try

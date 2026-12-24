@@ -1,6 +1,7 @@
 using Azure.Identity;
 using FocusPocuss.Application.Behavior.Interventions;
 using FocusPocuss.Application.Common.Interfaces;
+using FocusPocuss.Application.Tasks;
 using FocusPocuss.Domain.Enums;
 using FocusPocuss.Infrastructure.Data;
 using FocusPocuss.Web.Services;
@@ -33,6 +34,8 @@ public static class DependencyInjection
                 new JsonStringEnumConverter<RecoveryChoice>(allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(
                 new JsonStringEnumConverter<RecoveryResolution>(allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(
+                new JsonStringEnumConverter<TaskContinuationKind>(allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(
                 new JsonStringEnumConverter<FocusSessionReflection>(allowIntegerValues: false));
         });

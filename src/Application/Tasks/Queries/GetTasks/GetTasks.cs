@@ -30,7 +30,8 @@ public class GetTasksQueryHandler : IRequestHandler<GetTasksQuery, IReadOnlyList
             {
                 Id = task.Id,
                 OriginalInput = task.OriginalInput,
-                CreatedAt = task.Created
+                CreatedAt = task.Created,
+                CompletedAtUtc = task.CompletedAtUtc
             })
             .ToListAsync(cancellationToken);
     }

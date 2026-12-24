@@ -40,6 +40,8 @@ public class FocusSession : BaseAuditableEntity
 
     public DateTimeOffset? EndedEarlyAtUtc { get; private set; }
 
+    public bool IsActive => CompletedAtUtc is null && EndedEarlyAtUtc is null;
+
     public int PlannedDurationMinutes { get; private set; }
 
     public DateTimeOffset StartedAtUtc { get; private set; }
@@ -82,6 +84,13 @@ public class FocusSession : BaseAuditableEntity
     {
         TouchRecovery();
         EndedEarlyAtUtc = endedAtUtc.ToUniversalTime();
+    }
+
+    /// <summary>Ends early and keeps the current step ready on the task. Requires a loaded task.</summary>
+    public void LeaveForLater(DateTimeOffset endedAtUtc)
+    {
+        EndEarly(endedAtUtc);
+        TaskItem.KeepUnfinishedStep(CurrentAction, endedAtUtc);
     }
 
     public void RecordReflection(

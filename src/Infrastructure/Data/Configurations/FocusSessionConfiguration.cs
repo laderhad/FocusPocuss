@@ -13,6 +13,7 @@ public class FocusSessionConfiguration : IEntityTypeConfiguration<FocusSession>
             .IsRequired();
 
         builder.Ignore(session => session.CurrentAction);
+        builder.Ignore(session => session.IsActive);
         builder.Property(session => session.RecoveryAction).HasMaxLength(500);
         builder.Property(session => session.RecoveryRevision).IsConcurrencyToken();
 

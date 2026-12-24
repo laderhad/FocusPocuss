@@ -1,10 +1,11 @@
 import { FocusSessionDto } from '../../../web-api-client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   prepareRecovery, resolveRecovery,
   type DistractionReportDto, type PrepareRecoveryRequest, type ResolveRecoveryRequest,
   completeFocusSession,
   getFocusSession,
+  leaveFocusSession,
   getFocusSessionHistory,
   recordFocusSessionReflection,
   reportDistraction,
@@ -17,6 +18,11 @@ const focusSessionKeys = {
   history: ['focus-sessions', 'history'] as const,
   detail: (sessionId: number) => ['focus-sessions', sessionId] as const,
 };
+
+// Starting or ending a session changes which step its task offers next.
+function refreshTasks(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: ['tasks'] });
+}
 
 export function useFocusSessionHistory() {
   return useQuery({
@@ -46,16 +52,31 @@ export function useStartFocusSession() {
         );
       }
       void queryClient.invalidateQueries({ queryKey: focusSessionKeys.history });
+      void refreshTasks(queryClient);
     },
+    onError: () => refreshTasks(queryClient),
   });
 }
 
 export function useCompleteFocusSession(sessionId: number) {
+  return useEndFocusSession(sessionId, completeFocusSession);
+}
+
+export function useLeaveFocusSession(sessionId: number) {
+  return useEndFocusSession(sessionId, leaveFocusSession);
+}
+
+function useEndFocusSession(
+  sessionId: number,
+  end: (sessionId: number) => Promise<FocusSessionDto>,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => completeFocusSession(sessionId),
-    onSuccess: (session) => {
+    mutationFn: () => end(sessionId),
+    onSuccess: async (session) => {
+      // Load the task first, so the result screen opens with the right next step.
+      await refreshTasks(queryClient);
       queryClient.setQueryData<FocusSessionDto>(
         focusSessionKeys.detail(sessionId),
         session,
@@ -96,7 +117,8 @@ export function useResolveRecovery(sessionId: number) {
   return useMutation({
     mutationFn: (input: { id: number; request: ResolveRecoveryRequest }) =>
       resolveRecovery(sessionId, input.id, input.request),
-    onSuccess: session => {
+    onSuccess: async session => {
+      if (session.endedEarlyAtUtc) await refreshTasks(queryClient);
       queryClient.setQueryData(focusSessionKeys.detail(sessionId), session);
       void queryClient.invalidateQueries({ queryKey: focusSessionKeys.history });
     },

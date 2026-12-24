@@ -2,6 +2,7 @@ using FocusPocuss.Application.FocusSessions.Commands.PrepareRecovery;
 using FocusPocuss.Application.FocusSessions.Commands.ResolveRecovery;
 using FocusPocuss.Application.FocusSessions;
 using FocusPocuss.Application.FocusSessions.Commands.CompleteFocusSession;
+using FocusPocuss.Application.FocusSessions.Commands.LeaveFocusSession;
 using FocusPocuss.Application.FocusSessions.Commands.RecordFocusSessionReflection;
 using FocusPocuss.Application.FocusSessions.Commands.ReportDistraction;
 using FocusPocuss.Application.FocusSessions.Commands.StartFocusSession;
@@ -27,18 +28,19 @@ public class FocusSessions : IEndpointGroup
         groupBuilder.MapPut(PrepareRecovery, "{id:int}/distractions/{distractionId:int}/prepare");
         groupBuilder.MapPut(ResolveRecovery, "{id:int}/distractions/{distractionId:int}/resolve");
         groupBuilder.MapPut(CompleteFocusSession, "{id:int}/complete");
+        groupBuilder.MapPut(LeaveFocusSession, "{id:int}/leave");
         groupBuilder.MapPut(RecordFocusSessionReflection, "{id:int}/reflection");
     }
 
     [EndpointSummary("Start or resume a focus session")]
-    [EndpointDescription("Creates a focus session from an owned task start plan, or returns the user's existing incomplete session.")]
+    [EndpointDescription("Creates a focus session from the owned task's current step, or returns the user's existing incomplete session.")]
     public static async Task<Ok<FocusSessionDto>> StartFocusSession(
         ISender sender,
         StartFocusSessionRequest request,
         CancellationToken cancellationToken)
     {
         var session = await sender.Send(
-            new StartFocusSessionCommand(request.TaskId, request.TaskStartPlanId),
+            new StartFocusSessionCommand(request.TaskId, request.TaskStartPlanId, request.TaskRevision),
             cancellationToken);
 
         return TypedResults.Ok(session);
@@ -108,6 +110,18 @@ public class FocusSessions : IEndpointGroup
         return TypedResults.Ok(session);
     }
 
+    [EndpointSummary("Leave a focus session for later")]
+    [EndpointDescription("Ends an owned focus session early without completing it and keeps its current step ready on the task.")]
+    public static async Task<Ok<FocusSessionDto>> LeaveFocusSession(
+        ISender sender,
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var session = await sender.Send(new LeaveFocusSessionCommand(id), cancellationToken);
+
+        return TypedResults.Ok(session);
+    }
+
     [EndpointSummary("Record a focus session reflection")]
     [EndpointDescription("Records or updates the reflection for an owned completed focus session.")]
     public static async Task<Ok<FocusSessionDto>> RecordFocusSessionReflection(
@@ -124,7 +138,7 @@ public class FocusSessions : IEndpointGroup
     }
 }
 
-public sealed record StartFocusSessionRequest(int TaskId, int TaskStartPlanId);
+public sealed record StartFocusSessionRequest(int TaskId, int TaskStartPlanId, int? TaskRevision = null);
 
 public sealed record ReportDistractionRequest(DistractionReason Reason, string Language = "en");
 

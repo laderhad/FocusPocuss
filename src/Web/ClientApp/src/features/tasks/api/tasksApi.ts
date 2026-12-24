@@ -1,4 +1,8 @@
 import {
+  CompleteTaskRequest,
+  PlanNextStepRequest,
+  TaskContinuationKind,
+  type TaskContinuationDto,
   CreateTaskStartPlanRequest,
   CreateTaskCommand,
   TasksClient,
@@ -31,4 +35,24 @@ export function createTaskStartPlan(
   );
 }
 
-export type { TaskDetailsDto, TaskDto, TaskStartPlanDto };
+export function getTaskContinuation(): Promise<TaskContinuationDto> {
+  return tasksClient.getTaskContinuation();
+}
+
+export interface PlanNextStepInput {
+  action: string;
+  resumeNote: string;
+  workUrl: string;
+  revision: number;
+}
+
+export function planNextStep(taskId: number, input: PlanNextStepInput): Promise<TaskDetailsDto> {
+  return tasksClient.planNextStep(taskId, new PlanNextStepRequest(input));
+}
+
+export function completeTask(taskId: number, revision: number): Promise<TaskDetailsDto> {
+  return tasksClient.completeTask(taskId, new CompleteTaskRequest({ revision }));
+}
+
+export { TaskContinuationKind };
+export type { TaskContinuationDto, TaskDetailsDto, TaskDto, TaskStartPlanDto };
