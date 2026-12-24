@@ -190,7 +190,7 @@ public class TaskContinuationTests : TestBase
         await TestApp.SendAsync(new CompleteFocusSessionCommand(session.Id));
         var task = await PlanAsync(await GetTaskAsync(session.TaskId), NextStep);
 
-        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => TestApp.SendAsync(
+        var results = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => TestApp.SendAsync(
             new StartFocusSessionCommand(task.Id, session.TaskStartPlanId, task.Revision))));
 
         results.Select(result => result.Id).Distinct().Count().ShouldBe(1);
