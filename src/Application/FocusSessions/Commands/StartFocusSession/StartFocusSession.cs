@@ -44,6 +44,10 @@ public class StartFocusSessionCommandHandler : IRequestHandler<StartFocusSession
         var startPlan = task.StartPlan?.Id == request.TaskStartPlanId ? task.StartPlan : null;
         Guard.Against.NotFound(request.TaskStartPlanId, startPlan);
 
+        var latestSession = await _context.FocusSessions.GetLatestForTaskAsync(task.Id, cancellationToken);
+
+        // Read last: a session that a simultaneous click has just started must be found here,
+        // not mistaken for a conflict below.
         var activeSession = await GetActiveSessionAsync(userId, cancellationToken);
         if (activeSession is not null)
         {
@@ -56,7 +60,6 @@ public class StartFocusSessionCommandHandler : IRequestHandler<StartFocusSession
             throw new ConflictException();
         }
 
-        var latestSession = await _context.FocusSessions.GetLatestForTaskAsync(task.Id, cancellationToken);
         var step = TaskSteps.GetStartable(task, latestSession) ?? throw new ConflictException();
 
         var session = new FocusSession(
