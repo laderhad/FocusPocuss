@@ -151,10 +151,6 @@ public sealed class FocusSessionStepDefinitions(
     public Task WhenTheUserRecordsThatTheyFocusedWell()
         => focusSessionPage.RecordFocusedWellReflectionAsync();
 
-    [When("the user skips the focus session reflection")]
-    public Task WhenTheUserSkipsTheFocusSessionReflection()
-        => focusSessionPage.SkipReflectionAsync();
-
     [Then("the focus session is shown as completed")]
     public Task ThenTheFocusSessionIsShownAsCompleted()
         => focusSessionPage.AssertCompletedAsync();

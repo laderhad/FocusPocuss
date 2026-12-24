@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FocusSessionReflection } from '../api/focusApi';
 import { useRecordFocusSessionReflection } from '../api/focusQueries';
-import { CompletionHeading } from './CompletionHeading';
 
 const reflectionOptions = [
   {
@@ -21,12 +20,10 @@ const reflectionOptions = [
 
 interface FocusSessionReflectionPromptProps {
   sessionId: number;
-  onSkip: () => void;
 }
 
 export function FocusSessionReflectionPrompt({
   sessionId,
-  onSkip,
 }: FocusSessionReflectionPromptProps) {
   const { t } = useTranslation();
   const recordReflection = useRecordFocusSessionReflection(sessionId);
@@ -40,7 +37,6 @@ export function FocusSessionReflectionPrompt({
 
   return (
     <section className="focus-reflection" aria-labelledby="focus-reflection-title">
-      <CompletionHeading />
       <h2 id="focus-reflection-title">{t('focus.reflection.title')}</h2>
 
       <div className="focus-reflection-options">
@@ -58,15 +54,6 @@ export function FocusSessionReflectionPrompt({
           </button>
         ))}
       </div>
-
-      <button
-        type="button"
-        className="secondary focus-reflection-skip"
-        disabled={recordReflection.isPending}
-        onClick={onSkip}
-      >
-        {t('focus.reflection.skip')}
-      </button>
 
       {recordReflection.isError && (
         <p className="focus-session-error" role="alert">

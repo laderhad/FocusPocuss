@@ -18,6 +18,7 @@ const focusSessionsClient = new FocusSessionsClient();
 export interface StartFocusSessionInput {
   taskId: number;
   taskStartPlanId: number;
+  taskRevision?: number;
 }
 
 export async function startFocusSession(
@@ -44,6 +45,10 @@ export function getFocusSessionHistory(): Promise<FocusSessionHistoryItemDto[]> 
 
 export function completeFocusSession(sessionId: number): Promise<FocusSessionDto> {
   return focusSessionsClient.completeFocusSession(sessionId);
+}
+
+export function leaveFocusSession(sessionId: number): Promise<FocusSessionDto> {
+  return focusSessionsClient.leaveFocusSession(sessionId);
 }
 
 export function recordFocusSessionReflection(

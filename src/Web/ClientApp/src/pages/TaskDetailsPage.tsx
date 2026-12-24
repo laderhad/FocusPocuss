@@ -1,7 +1,7 @@
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { TaskStartPlanPanel, useTaskDetails } from '../features/tasks';
+import { NextStepPanel, TaskStartPlanPanel, useTaskDetails } from '../features/tasks';
 import gatheringLines from '../shared/assets/gathering-lines.svg?raw';
 
 export function TaskDetailsPage() {
@@ -41,7 +41,9 @@ export function TaskDetailsPage() {
       </Link>
 
       <header className="task-detail-header">
-        <h1 id="task-detail-title">{t('tasks.detail.title')}</h1>
+        <h1 id="task-detail-title">
+          {t(taskQuery.data.latestSessionId ? 'tasks.detail.returnTitle' : 'tasks.detail.title')}
+        </h1>
         <p className="task-detail-context-label">{t('tasks.detail.capturedTask')}</p>
         <p className="task-detail-original-input">{taskQuery.data.originalInput}</p>
       </header>
@@ -53,10 +55,15 @@ export function TaskDetailsPage() {
         dangerouslySetInnerHTML={{ __html: gatheringLines }}
       />
 
-      <TaskStartPlanPanel
-        taskId={parsedTaskId}
-        existingPlan={taskQuery.data.startPlan}
-      />
+      {taskQuery.data.latestSessionId || taskQuery.data.completedAtUtc ? (
+        <NextStepPanel key={parsedTaskId} taskId={parsedTaskId} task={taskQuery.data} />
+      ) : (
+        <TaskStartPlanPanel
+          taskId={parsedTaskId}
+          taskRevision={taskQuery.data.revision}
+          existingPlan={taskQuery.data.startPlan}
+        />
+      )}
     </section>
   );
 }

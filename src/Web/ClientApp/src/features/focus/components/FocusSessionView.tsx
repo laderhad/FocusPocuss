@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { FocusSessionDto } from '../api/focusApi';
@@ -15,6 +15,13 @@ interface FocusSessionViewProps {
   isCompleting: boolean;
   completionFailed: boolean;
   onComplete: () => void;
+  isLeaving: boolean;
+  leavingFailed: boolean;
+  onLeave: () => void;
+  /** The task's note and work link, shown under the current action. */
+  resumeContext?: ReactNode;
+  /** What to do after the session has ended. */
+  nextStep?: ReactNode;
 }
 
 function formatRemainingTime(totalSeconds: number) {
@@ -29,11 +36,14 @@ export function FocusSessionView({
   isCompleting,
   completionFailed,
   onComplete,
+  isLeaving,
+  leavingFailed,
+  onLeave,
+  resumeContext,
+  nextStep,
 }: FocusSessionViewProps) {
   const { t } = useTranslation();
   const [isTimerVisible, setIsTimerVisible] = useState(true);
-  const [skippedReflectionSessionId, setSkippedReflectionSessionId] =
-    useState<number>();
   const isCompleted = session.completedAtUtc != null;
   const isEndedEarly = session.endedEarlyAtUtc != null;
   const remainingSeconds = useRemainingSeconds(
@@ -42,29 +52,16 @@ export function FocusSessionView({
     !isCompleted && !isEndedEarly,
   );
 
-  if (
-    isCompleted &&
-    (session.reflection === undefined || session.reflection === null) &&
-    skippedReflectionSessionId !== sessionId
-  ) {
-    return (
-      <FocusSessionReflectionPrompt
-        key={sessionId}
-        sessionId={sessionId}
-        onSkip={() => setSkippedReflectionSessionId(sessionId)}
-      />
-    );
-  }
-
   if (isCompleted || isEndedEarly) {
-    const taskPath = session.taskId ? `/tasks/${session.taskId}` : '/tasks';
-
     return (
       <section className="focus-session-result" aria-labelledby="focus-completed-title">
-        {isEndedEarly ? <h1 id="focus-completed-title">{t('focus.recovery.ended')}</h1> : <CompletionHeading />}
+        {isEndedEarly
+          ? <h1 id="focus-completed-title">{t('focus.recovery.ended')}</h1>
+          : <CompletionHeading />}
+        {nextStep}
         <ParkedThoughts thoughts={session.parkedThoughts} />
+        {isCompleted && !session.reflection && <FocusSessionReflectionPrompt sessionId={sessionId} />}
         <div className="focus-result-actions">
-          <Link to={taskPath} role="button">{t('focus.session.backToTask')}</Link>
           <Link to="/tasks">{t('focus.session.backToTasks')}</Link>
         </div>
       </section>
@@ -75,6 +72,7 @@ export function FocusSessionView({
     <section className="focus-session" aria-labelledby="focus-action">
       <p className="focus-session-label">{t('focus.session.label')}</p>
       <h1 id="focus-action">{session.action}</h1>
+      {resumeContext}
 
       <div className="focus-session-timer">
         <FocusArtwork variant="focus" />
@@ -109,14 +107,27 @@ export function FocusSessionView({
       )}
 
       <div className="focus-session-actions">
-        <button className="focus-complete-button" type="button" disabled={isCompleting} onClick={onComplete}>
+        <button className="focus-complete-button" type="button" disabled={isCompleting || isLeaving} onClick={onComplete}>
           {isCompleting ? t('focus.session.completing') : t('focus.session.complete')}
+        </button>
+        <button
+          className="secondary outline"
+          type="button"
+          disabled={isCompleting || isLeaving}
+          onClick={onLeave}
+        >
+          {t(isLeaving ? 'focus.session.leaving' : 'focus.session.leave')}
         </button>
         <DistractionReporter sessionId={sessionId} recovery={session.pendingRecovery} />
       </div>
 
       <ParkedThoughts thoughts={session.parkedThoughts} />
 
+      {leavingFailed && (
+        <p className="focus-session-error" role="alert">
+          {t('focus.session.leaveError')}
+        </p>
+      )}
       {completionFailed && (
         <p className="focus-session-error" role="alert">
           {t('focus.session.completeError')}

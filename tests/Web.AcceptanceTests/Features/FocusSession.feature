@@ -21,13 +21,12 @@ Scenario: User reflects after completing an expired focus session
     When the user records that they focused well
     Then the focus session is shown as completed
 
-Scenario: User skips reflection after completing a focus session
+Scenario: Reflection stays optional after completing a focus session
     Given an authenticated user has a task start recommendation
     When the user starts the focus session
     And the user completes the focus session
-    Then the focus session reflection question is shown
-    When the user skips the focus session reflection
     Then the focus session is shown as completed
+    And the focus session reflection question is shown
 
 Scenario: User reports why they became distracted
     Given an authenticated user has a task start recommendation

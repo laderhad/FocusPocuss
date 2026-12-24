@@ -6,7 +6,9 @@ import {
   FocusSessionView,
   useCompleteFocusSession,
   useFocusSession,
+  useLeaveFocusSession,
 } from '../features/focus';
+import { NextStepPanel, ResumeContext, useTaskDetails } from '../features/tasks';
 
 export function FocusSessionPage() {
   const { t } = useTranslation();
@@ -15,6 +17,9 @@ export function FocusSessionPage() {
   const isValidSessionId = Number.isInteger(parsedSessionId) && parsedSessionId > 0;
   const sessionQuery = useFocusSession(parsedSessionId);
   const completeSession = useCompleteFocusSession(parsedSessionId);
+  const leaveSession = useLeaveFocusSession(parsedSessionId);
+  const taskId = sessionQuery.data?.taskId ?? 0;
+  const task = useTaskDetails(taskId).data;
 
   if (!isValidSessionId) {
     return <FocusSessionError message={t('focus.session.notFound')} />;
@@ -46,7 +51,20 @@ export function FocusSessionPage() {
           session={sessionQuery.data}
           isCompleting={completeSession.isPending}
           completionFailed={completeSession.isError}
-          onComplete={() => completeSession.mutate()}
+          onComplete={() => {
+            leaveSession.reset();
+            completeSession.mutate();
+          }}
+          isLeaving={leaveSession.isPending}
+          leavingFailed={leaveSession.isError}
+          onLeave={() => {
+            completeSession.reset();
+            leaveSession.mutate();
+          }}
+          resumeContext={task && <ResumeContext note={task.resumeNote} workUrl={task.workUrl} />}
+          nextStep={task?.latestSessionId === parsedSessionId
+            ? <NextStepPanel key={parsedSessionId} taskId={taskId} task={task} />
+            : <Link to={`/tasks/${taskId}`}>{t('focus.session.backToTask')}</Link>}
         />
       </div>
     </div>

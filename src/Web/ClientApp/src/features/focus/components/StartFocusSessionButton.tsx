@@ -1,16 +1,22 @@
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
+import { isConflict } from '../../../shared/api/isConflict';
 import { useStartFocusSession } from '../api/focusQueries';
 
 interface StartFocusSessionButtonProps {
   taskId: number;
   taskStartPlanId: number;
+  /** The task version on screen; the server refuses to start a step that has since changed. */
+  taskRevision?: number;
+  label?: string;
 }
 
 export function StartFocusSessionButton({
   taskId,
   taskStartPlanId,
+  taskRevision,
+  label,
 }: StartFocusSessionButtonProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -24,7 +30,7 @@ export function StartFocusSessionButton({
 
   const handleStart = () => {
     startSession.mutate(
-      { taskId, taskStartPlanId },
+      { taskId, taskStartPlanId, taskRevision },
       {
         onSuccess: (session) => {
           if (session.id !== undefined
@@ -47,7 +53,7 @@ export function StartFocusSessionButton({
         onClick={handleStart}
       >
         <span aria-live="polite">
-          {startSession.isPending ? t('focus.start.starting') : t('focus.start.action')}
+          {startSession.isPending ? t('focus.start.starting') : label ?? t('focus.start.action')}
         </span>
         <ArrowRight size={18} aria-hidden="true" />
       </button>
@@ -66,7 +72,7 @@ export function StartFocusSessionButton({
       )}
       {startSession.isError && (
         <p id="focus-start-error" className="focus-start-error" role="alert">
-          {t('focus.start.error')}
+          {t(isConflict(startSession.error) ? 'focus.start.conflict' : 'focus.start.error')}
         </p>
       )}
     </div>
