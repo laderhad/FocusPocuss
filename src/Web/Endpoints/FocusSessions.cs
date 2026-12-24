@@ -2,6 +2,7 @@ using FocusPocuss.Application.FocusSessions.Commands.PrepareRecovery;
 using FocusPocuss.Application.FocusSessions.Commands.ResolveRecovery;
 using FocusPocuss.Application.FocusSessions;
 using FocusPocuss.Application.FocusSessions.Commands.CompleteFocusSession;
+using FocusPocuss.Application.FocusSessions.Commands.LeaveFocusSession;
 using FocusPocuss.Application.FocusSessions.Commands.RecordFocusSessionReflection;
 using FocusPocuss.Application.FocusSessions.Commands.ReportDistraction;
 using FocusPocuss.Application.FocusSessions.Commands.StartFocusSession;
@@ -27,6 +28,7 @@ public class FocusSessions : IEndpointGroup
         groupBuilder.MapPut(PrepareRecovery, "{id:int}/distractions/{distractionId:int}/prepare");
         groupBuilder.MapPut(ResolveRecovery, "{id:int}/distractions/{distractionId:int}/resolve");
         groupBuilder.MapPut(CompleteFocusSession, "{id:int}/complete");
+        groupBuilder.MapPut(LeaveFocusSession, "{id:int}/leave");
         groupBuilder.MapPut(RecordFocusSessionReflection, "{id:int}/reflection");
     }
 
@@ -104,6 +106,18 @@ public class FocusSessions : IEndpointGroup
         var session = await sender.Send(
             new CompleteFocusSessionCommand(id),
             cancellationToken);
+
+        return TypedResults.Ok(session);
+    }
+
+    [EndpointSummary("Leave a focus session for later")]
+    [EndpointDescription("Ends an owned focus session early without completing it and keeps its current step ready on the task.")]
+    public static async Task<Ok<FocusSessionDto>> LeaveFocusSession(
+        ISender sender,
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var session = await sender.Send(new LeaveFocusSessionCommand(id), cancellationToken);
 
         return TypedResults.Ok(session);
     }

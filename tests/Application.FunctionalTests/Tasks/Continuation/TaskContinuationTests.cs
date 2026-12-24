@@ -1,6 +1,7 @@
 using FocusPocuss.Application.Common.Exceptions;
 using FocusPocuss.Application.FocusSessions;
 using FocusPocuss.Application.FocusSessions.Commands.CompleteFocusSession;
+using FocusPocuss.Application.FocusSessions.Commands.LeaveFocusSession;
 using FocusPocuss.Application.FocusSessions.Commands.ReportDistraction;
 using FocusPocuss.Application.FocusSessions.Commands.ResolveRecovery;
 using FocusPocuss.Application.FocusSessions.Commands.StartFocusSession;
@@ -36,6 +37,38 @@ public class TaskContinuationTests : TestBase
     }
 
     [Test]
+    public async Task ShouldKeepTheAcceptedSmallerStepWhenLeavingEarly()
+    {
+        await TestApp.RunAsDefaultUserAsync();
+        var session = await StartNewTaskAsync("Fix the task list");
+        TestApp.GetRecoveryActionPlanner().Result = new(RecoveryActionStatus.Ready, "Name the test.");
+        var report = await TestApp.SendAsync(new ReportDistractionCommand(session.Id, DistractionReason.TaskTooDifficult));
+        await TestApp.SendAsync(new ResolveRecoveryCommand(session.Id, report.Id, RecoveryResolution.ReturnToFocus));
+
+        var left = await LeaveAsync(session);
+        await LeaveAsync(session); // A retried request changes nothing.
+
+        left.EndedEarlyAtUtc.ShouldNotBeNull();
+        left.CompletedAtUtc.ShouldBeNull();
+        var task = await GetTaskAsync(session.TaskId);
+        task.NextStep!.Action.ShouldBe("Name the test.");
+        task.Revision.ShouldBe(2);
+
+        var other = await StartNewTaskAsync("Something else");
+        other.Id.ShouldNotBe(session.Id);
+    }
+
+    [Test]
+    public async Task ShouldNotLeaveACompletedSession()
+    {
+        await TestApp.RunAsDefaultUserAsync();
+        var session = await StartNewTaskAsync("Fix the task list");
+        await TestApp.SendAsync(new CompleteFocusSessionCommand(session.Id));
+
+        await Should.ThrowAsync<ConflictException>(() => LeaveAsync(session));
+    }
+
+    [Test]
     public async Task ShouldStartOneSessionForSimultaneousClicks()
     {
         await TestApp.RunAsDefaultUserAsync();
@@ -51,10 +84,26 @@ public class TaskContinuationTests : TestBase
         (await TestApp.CountAsync<FocusSession>()).ShouldBe(2);
     }
 
+    [TestCase("http://example.com")]
+    [TestCase("javascript:alert(1)")]
+    [TestCase("example.com")]
+    public async Task ShouldAcceptOnlyHttpsWorkLinks(string workUrl)
+    {
+        await TestApp.RunAsDefaultUserAsync();
+        var session = await LeaveAsync(await StartNewTaskAsync("Fix the task list"));
+        var task = await GetTaskAsync(session.TaskId);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(
+            new PlanNextStepCommand(task.Id, NextStep, null, workUrl, task.Revision)));
+    }
+
     private static Task<TaskDetailsDto> GetTaskAsync(int taskId) => TestApp.SendAsync(new GetTaskDetailsQuery(taskId));
 
     private static Task<TaskDetailsDto> PlanAsync(TaskDetailsDto task, string action)
         => TestApp.SendAsync(new PlanNextStepCommand(task.Id, action, null, null, task.Revision));
+
+    private static Task<FocusSessionDto> LeaveAsync(FocusSessionDto session)
+        => TestApp.SendAsync(new LeaveFocusSessionCommand(session.Id));
 
     private static async Task<FocusSessionDto> StartNewTaskAsync(string originalInput)
     {
