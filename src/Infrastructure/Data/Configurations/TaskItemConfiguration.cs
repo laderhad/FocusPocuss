@@ -16,6 +16,9 @@ public class TaskItemConfiguration : IEntityTypeConfiguration<TaskItem>
             .HasMaxLength(1000)
             .IsRequired();
 
+        builder.Property(t => t.NextAction)
+            .HasMaxLength(TaskItem.MaximumNextActionLength);
+
         builder.HasIndex(t => new { t.UserId, t.Created });
     }
 }

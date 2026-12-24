@@ -189,6 +189,10 @@ namespace FocusPocuss.Infrastructure.Data.Migrations
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
 
+                    b.Property<string>("NextAction")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("OriginalInput")
                         .IsRequired()
                         .HasMaxLength(1000)
